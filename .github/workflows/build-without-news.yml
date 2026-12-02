@@ -79,7 +79,7 @@ jobs:
       - name: Collect signed application APK
         run: |
           find TMessagesProj_AppStandalone/build -type f -name '*.apk' -print
-          apk=$(find TMessagesProj_AppStandalone/build -type f -name 'app.apk' -print -quit)
+          apk=$(find TMessagesProj_AppStandalone/build -type f -name '*.apk' -print -quit)
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
           cp "$apk" "$RUNNER_TEMP/telegram-no-news.apk"
 
