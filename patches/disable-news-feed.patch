@@ -1,0 +1,24 @@
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -21939,19 +21939,9 @@
+         }
+     }
+ 
+-    /** The news_feed app config: the News main tab offered to this user (else Contacts, and the optional Calls tab, as before it). */
++    /** This build disables the News feed for every account. */
+     public boolean newsFeedAllowed() {
+-        final String v = config.newsFeed.get();
+-        if (v == null) return false;
+-        switch (v) {
+-            case "premium":
+-                return getUserConfig().isPremium();
+-            case "enabled":
+-                return true;
+-            default:
+-            case "disabled":
+-                return false;
+-        }
++        return false;
+     }
+ 
+     /** The Calls main tab takes the place of Settings: the user turned it on, and News are not there instead. */
