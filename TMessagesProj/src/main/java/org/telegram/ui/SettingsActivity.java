@@ -1055,7 +1055,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     }
                     break;
             }
-            return formatString(R.string.TelegramVersion, String.format(Locale.US, "v%s (%d)\n%s", pInfo.versionName, code, abi));
+            return String.format(Locale.US, "%s v%s (%d)\n%s\n%s",
+                    ApplicationLoader.applicationContext.getString(R.string.nowallgram_name), pInfo.versionName, code, abi,
+                    LocaleController.getString(R.string.NowallgramForkDescription));
         } catch (Exception e) {
             FileLog.e(e);
         }

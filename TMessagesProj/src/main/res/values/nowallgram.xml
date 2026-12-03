@@ -1,0 +1,9 @@
+<resources>
+    <string name="nowallgram_name" translatable="false">nowallgram</string>
+    <color name="nowallgram_default">#17544C</color>
+    <color name="nowallgram_vintage">#744839</color>
+    <color name="nowallgram_aqua">#136B80</color>
+    <color name="nowallgram_premium">#673E92</color>
+    <color name="nowallgram_turbo">#B34329</color>
+    <color name="nowallgram_nox">#302D44</color>
+</resources>

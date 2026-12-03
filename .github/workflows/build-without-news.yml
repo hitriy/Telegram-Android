@@ -81,10 +81,12 @@ jobs:
           find TMessagesProj_AppStandalone/build -type f -name '*.apk' -print
           apk=$(find TMessagesProj_AppStandalone/build -type f -name '*.apk' -print -quit)
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
-          cp "$apk" "$RUNNER_TEMP/telegram-no-news.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/apk-badging.txt"
+          grep -Fx "application-label:'nowallgram'" "$RUNNER_TEMP/apk-badging.txt"
+          cp "$apk" "$RUNNER_TEMP/nowallgram.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: telegram-no-news-arm64-${{ github.sha }}
-          path: ${{ runner.temp }}/telegram-no-news.apk
+          name: nowallgram-arm64-${{ github.sha }}
+          path: ${{ runner.temp }}/nowallgram.apk
           if-no-files-found: error
