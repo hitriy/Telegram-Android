@@ -1,0 +1,55 @@
+name: Sync Telegram upstream
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-telegram-master
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      commit: ${{ steps.merge.outputs.commit }}
+    steps:
+      - name: Merge the parent repository's master
+        id: merge
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const repo = context.repo;
+            const { data: fork } = await github.rest.repos.get(repo);
+            const parent = fork.parent;
+            if (!parent) throw new Error("The repository has no fork parent");
+            const { data: upstream } = await github.rest.repos.getBranch({
+              owner: parent.owner.login, repo: parent.name, branch: "master",
+            });
+            const result = await github.rest.repos.merge({
+              ...repo, base: "master", head: upstream.commit.sha,
+              commit_message: `Merge ${parent.full_name}@${upstream.commit.sha.slice(0, 12)} into nowallgram`,
+            });
+            if (result.status === 204) {
+              core.info(`master already includes ${upstream.commit.sha}`);
+            } else {
+              core.setOutput("commit", result.data.sha);
+              core.info(`Updated master to ${result.data.sha}`);
+            }
+
+  build:
+    needs: sync
+    if: needs.sync.outputs.commit != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-without-news.yml
+    with:
+      commit: ${{ needs.sync.outputs.commit }}
+    secrets:
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}

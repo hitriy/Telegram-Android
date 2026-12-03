@@ -4,6 +4,10 @@
 
 nowallgram is an unofficial fork of Telegram for Android with the News feed disabled.
 
+GitHub Actions проверяет `master` родительского репозитория каждый час, на 17-й минуте.
+При обновлении workflow **Sync Telegram upstream** вливает изменения в `master` форка и собирает APK из полученного коммита с патчем nowallgram.
+Если обновлений нет, сборка пропускается. Проверку можно запустить вручную через **Actions → Sync Telegram upstream → Run workflow**.
+
 ## Creating your Telegram Application
 
 We welcome all developers to use our API and source code to create applications on our platform.
