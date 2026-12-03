@@ -14,6 +14,10 @@ on:
         required: false
       TELEGRAM_API_HASH:
         required: false
+      NOWALLGRAM_KEYSTORE_BASE64:
+        required: true
+      NOWALLGRAM_KEYSTORE_PASSWORD:
+        required: true
 
 permissions:
   contents: read
@@ -78,7 +82,7 @@ jobs:
       - name: Build arm64 APK
         run: |
           for attempt in 1 2 3; do
-            if ./gradlew :TMessagesProj_AppStandalone:assembleAfatDebug \
+            if ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone \
               -Pandroid.injected.build.abi=arm64-v8a --max-workers=2 --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
               break
             fi
@@ -87,14 +91,28 @@ jobs:
           done
         shell: bash
 
-      - name: Collect signed application APK
+      - name: Sign release APK and verify nowallgram certificate
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NOWALLGRAM_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NOWALLGRAM_KEYSTORE_PASSWORD }}
         run: |
-          find TMessagesProj_AppStandalone/build -type f -name '*.apk' -print
-          apk=$(find TMessagesProj_AppStandalone/build -type f -name '*.apk' -print -quit)
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/apk-badging.txt"
+          : "${KEYSTORE_BASE64:?Missing keystore}" "${KEYSTORE_PASSWORD:?Missing keystore password}"
+          umask 077
+          keystore=$(mktemp "$RUNNER_TEMP/nowallgram-key.XXXXXX")
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          unset KEYSTORE_BASE64
+          apk=$(find TMessagesProj_AppStandalone/build -type f -name 'app.apk' -print -quit)
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          signed="$RUNNER_TEMP/nowallgram.apk"
+          "$signer" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias nowallgram \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$signed" "$apk"
+          unset KEYSTORE_PASSWORD
+          "$signer" verify --print-certs "$signed" > "$RUNNER_TEMP/apk-certs.txt"
+          grep -Fxi 'Signer #1 certificate SHA-256 digest: b8460aab09e0afd81a51bd9151aa38bb355e6998bca223d38ece3f14a07d4e22' "$RUNNER_TEMP/apk-certs.txt"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$signed" > "$RUNNER_TEMP/apk-badging.txt"
           grep -Fx "application-label:'nowallgram'" "$RUNNER_TEMP/apk-badging.txt"
-          cp "$apk" "$RUNNER_TEMP/nowallgram.apk"
 
       - uses: actions/upload-artifact@v4
         with:
