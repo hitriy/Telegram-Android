@@ -83,7 +83,7 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             if ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone \
-              -Pandroid.injected.build.abi=arm64-v8a --max-workers=2 --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
+              -PnowallgramArm64Only --max-workers=2 --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
               break
             fi
             if [[ $attempt == 3 ]] || ! grep -q '429 from server' "$RUNNER_TEMP/gradle.log"; then exit 1; fi
@@ -113,6 +113,17 @@ jobs:
           grep -Fxi 'Signer #1 certificate SHA-256 digest: b8460aab09e0afd81a51bd9151aa38bb355e6998bca223d38ece3f14a07d4e22' "$RUNNER_TEMP/apk-certs.txt"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$signed" > "$RUNNER_TEMP/apk-badging.txt"
           grep -Fx "application-label:'nowallgram'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -Fx "native-code: 'arm64-v8a'" "$RUNNER_TEMP/apk-badging.txt"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$signed" > "$RUNNER_TEMP/manifest.xml"
+          python3 - "$RUNNER_TEMP/manifest.xml" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          app = ET.parse(sys.argv[1]).getroot().find("application")
+          if app.get("{http://schemas.android.com/apk/res/android}testOnly", "false") != "false":
+              sys.exit("Release APK is marked testOnly")
+          print("Release APK passed the testOnly manifest check")
+          PY
 
       - uses: actions/upload-artifact@v4
         with:
