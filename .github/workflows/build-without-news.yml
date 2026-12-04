@@ -164,7 +164,7 @@ jobs:
           tag="nowallgram-v${VERSION}-${COMMIT:0:8}"
           draft=$(gh release view "$tag" --json isDraft --jq .isDraft) || {
             gh release create "$tag" --target "$COMMIT" --draft \
-              --title "nowallgram $VERSION · ARM64" \
+              --title "nowallgram $VERSION (ARM64)" \
               --notes "Неофициальный клиент Telegram для Android с отключённой лентой новостей. Для установки скачайте nowallgram.apk."
             draft=true
           }
