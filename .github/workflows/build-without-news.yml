@@ -10,6 +10,8 @@ on:
         required: true
         type: string
     secrets:
+      NOWALLGRAM_GOOGLE_SERVICES_JSON:
+        required: true
       TELEGRAM_API_ID:
         required: false
       TELEGRAM_API_HASH:
@@ -36,6 +38,23 @@ jobs:
 
       - name: Apply News patch
         run: git apply --index patches/disable-news-feed.patch
+
+      - name: Configure Firebase for nowallgram
+        shell: python
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.NOWALLGRAM_GOOGLE_SERVICES_JSON }}
+        run: |
+          import json
+          import os
+          from pathlib import Path
+
+          config = json.loads(os.environ["GOOGLE_SERVICES_JSON"])
+          if not any(client["client_info"]["android_client_info"]["package_name"] == "io.github.hitriy.nowallgram"
+                     for client in config["client"]):
+              raise SystemExit("Expected a Firebase client for io.github.hitriy.nowallgram")
+          path = Path("TMessagesProj_AppStandalone/src/standalone/google-services.json")
+          path.parent.mkdir(parents=True, exist_ok=True)
+          path.write_text(json.dumps(config), encoding="utf-8")
 
       - name: Configure Telegram API credentials
         shell: python
@@ -121,7 +140,10 @@ jobs:
           import sys
           import xml.etree.ElementTree as ET
 
-          app = ET.parse(sys.argv[1]).getroot().find("application")
+          manifest = ET.parse(sys.argv[1]).getroot()
+          if manifest.get("package") != "io.github.hitriy.nowallgram":
+              sys.exit("Unexpected nowallgram application ID")
+          app = manifest.find("application")
           if app.get("{http://schemas.android.com/apk/res/android}testOnly", "false") != "false":
               sys.exit("Release APK is marked testOnly")
           print("Release APK passed the testOnly manifest check")

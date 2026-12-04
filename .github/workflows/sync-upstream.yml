@@ -51,6 +51,7 @@ jobs:
     with:
       commit: ${{ needs.sync.outputs.commit }}
     secrets:
+      NOWALLGRAM_GOOGLE_SERVICES_JSON: ${{ secrets.NOWALLGRAM_GOOGLE_SERVICES_JSON }}
       TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
       TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
       NOWALLGRAM_KEYSTORE_BASE64: ${{ secrets.NOWALLGRAM_KEYSTORE_BASE64 }}
