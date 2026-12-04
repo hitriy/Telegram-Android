@@ -24,6 +24,8 @@ permissions:
 
 jobs:
   apk:
+    outputs:
+      version: ${{ steps.version.outputs.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
@@ -125,8 +127,49 @@ jobs:
           print("Release APK passed the testOnly manifest check")
           PY
 
+      - name: Identify APK version
+        id: version
+        run: |
+          version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/apk-badging.txt")
+          [[ "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]]
+          echo "name=$version" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@v4
         with:
           name: nowallgram-arm64-${{ inputs.commit || github.sha }}
           path: ${{ runner.temp }}/nowallgram.apk
           if-no-files-found: error
+
+  release:
+    needs: apk
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ inputs.commit || github.sha }}
+      cancel-in-progress: false
+    env:
+      GH_REPO: ${{ github.repository }}
+      COMMIT: ${{ inputs.commit || github.sha }}
+      VERSION: ${{ needs.apk.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: nowallgram-arm64-${{ inputs.commit || github.sha }}
+      - name: Publish signed APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="nowallgram-v${VERSION}-${COMMIT:0:8}"
+          draft=$(gh release view "$tag" --json isDraft --jq .isDraft) || {
+            gh release create "$tag" --target "$COMMIT" --draft \
+              --title "nowallgram $VERSION · ARM64" \
+              --notes "Неофициальный клиент Telegram для Android с отключённой лентой новостей. Для установки скачайте nowallgram.apk."
+            draft=true
+          }
+          if [[ "$draft" == true ]]; then
+            gh release upload "$tag" nowallgram.apk --clobber
+            gh release edit "$tag" --draft=false
+          fi
+          gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx nowallgram.apk
